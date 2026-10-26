@@ -1,0 +1,118 @@
+[project]
+name = "jphutchins-claude"
+version = "0.0.0"
+requires-python = ">=3.14"
+
+[dependency-groups]
+dev = [
+"actionlint-py>=1.7.12.25",
+"camas[mcp]>=0.1.31",
+"mypy>=2.4.0",
+"pytest>=9.1.1",
+"ruff>=0.16.10",
+"validators",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["tools/*"]
+
+[tool.uv.sources]
+validators = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tools"]
+addopts = ["--doctest-modules", "--import-mode=importlib"]
+
+[tool.ruff]
+line-length = 100
+src = ["tools/*/src", "tools/*/tests"]
+
+[tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
+select = [
+"ASYNC",
+"B",
+"C4",
+"D",
+"DOC102",
+"DOC202",
+"DOC403",
+"DOC501",
+"DOC502",
+"E",
+"F",
+"FA",
+"FLY",
+"FURB",
+"G",
+"I",
+"ICN",
+"INP",
+"ISC",
+"LOG",
+"N",
+"PERF",
+"PGH",
+"PIE",
+"PL",
+"PT",
+"PTH",
+"PYI",
+"RET",
+"RSE",
+"RUF",
+"SIM",
+"SLF",
+"SLOT",
+"TC",
+"TRY",
+"UP",
+"W",
+"YTT",
+]
+ignore = [
+"D100",
+"D101",
+"D104",
+"W191",
+"E101",
+"E111",
+"E114",
+"E117",
+"D206",
+"D300",
+"ISC001",
+"ISC002",
+"E501",
+"D102",
+"D103",
+"D105",
+"D107",
+"D205",
+"D417",
+"PLC0415",
+"PLR0911",
+"PLR0912",
+"PLR0913",
+"PLR0915",
+"PLR2004",
+"TRY003",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tools/*/tests/**" = ["D", "INP001"]
+
+[tool.ruff.format]
+indent-style = "tab"
+
+[tool.mypy]
+strict = true
+warn_unused_ignores = true
+files = ["tasks.py", "tools"]

@@ -1,0 +1,12 @@
+[project]
+name = "validators"
+version = "0.0.0"
+requires-python = ">=3.14"
+dependencies = ["msgspec>=0.22.0"]
+
+[project.scripts]
+marketplace-layout = "validators.marketplace_layout:main"
+
+[build-system]
+requires = ["uv_build>=0.12.21"]
+build-backend = "uv_build"
