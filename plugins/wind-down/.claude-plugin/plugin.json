@@ -1,0 +1,4 @@
+{
+  "name": "wind-down",
+  "description": "End a session without losing context: within a time budget, make everything an exit or reboot would destroy durable."
+}

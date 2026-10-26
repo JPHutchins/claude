@@ -3,5 +3,13 @@
   "owner": {
     "name": "JP Hutchins"
   },
-  "plugins": []
+  "metadata": {
+    "description": "JP Hutchins' Claude Code plugins."
+  },
+  "plugins": [
+    {
+      "name": "wind-down",
+      "source": "./plugins/wind-down"
+    }
+  ]
 }

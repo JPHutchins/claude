@@ -23,7 +23,7 @@ members = ["tools/*"]
 validators = { workspace = true }
 
 [tool.pytest.ini_options]
-testpaths = ["tools"]
+testpaths = ["tools", "tests", "plugins"]
 addopts = ["--doctest-modules", "--import-mode=importlib"]
 
 [tool.ruff]
@@ -108,6 +108,8 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tools/*/tests/**" = ["D", "INP001"]
+"tests/**" = ["D", "INP001"]
+"plugins/*/skills/**" = ["INP001"]
 
 [tool.ruff.format]
 indent-style = "tab"
@@ -115,4 +117,4 @@ indent-style = "tab"
 [tool.mypy]
 strict = true
 warn_unused_ignores = true
-files = ["tasks.py", "tools"]
+files = ["tasks.py", "tools", "tests", "plugins"]
