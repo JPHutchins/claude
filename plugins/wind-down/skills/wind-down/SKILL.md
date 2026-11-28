@@ -23,6 +23,7 @@ Invoking this skill authorizes finishing the session's work the way it was alrea
 - commit this session's changes to its working branch, branching first when on the default branch
 - push branches that already track a remote
 - post where things stand on the issues, PRs and tickets this session was already working
+- message the agents this session was already talking to
 
 Every other outward action becomes a needs-you bullet in the report.
 
@@ -34,12 +35,13 @@ Run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/wind-down/deadline.py start "$0"`. Sch
 
 The scope is this session's own work: what it started, wrote, changed or learned. Each item is done when its criterion holds.
 
-1. **Running work** dies at exit: background shells, Monitors, subagents, workflows. Wait for each one whose result carries context, and land that result. Stop watchers that produce nothing to keep (Monitors, servers, `/loop`), noting how to restart them. Done when nothing this session started is still running.
-2. **Temp files** die at reboot: the scratchpad, `/tmp`, `$TMPDIR`. Move every file this session wrote or relied on that still matters: project files into their repo, the rest into `~/.claude/projects/*/${CLAUDE_SESSION_ID}/wind-down/`, beside this session's transcript. Done when no live context sits under a temp directory.
-3. **Session-only schedules** die at exit: CronCreate jobs besides the deadline, and `/loop`. Done when each one worth keeping has a restart line in the report.
-4. **Conversation-only knowledge**: decisions, findings and user corrections that live only in this transcript. Write each to its durable home: memory, a commit message, or an issue or PR comment. Done when a fresh session in this project could continue without the transcript.
-5. **Git state** in each repo and worktree where this session made changes. Done when those changes are committed and their tracked branches pushed.
-6. **Remote threads** this session worked: post where things stand and what comes next. Done when each one is current.
+1. **Peer agents** lose this session at exit: the teammates and other sessions it has exchanged messages with. Message each one first, and work the rest of this list while replies arrive: say this session is winding down and will become unavailable, and ask any question still open for that peer. Land each answer as conversation-only knowledge. Done when every peer has been told, and each question is answered or, once the deadline has passed, written down as open in its durable home.
+2. **Running work** dies at exit: background shells, Monitors, subagents, workflows. Wait for each one whose result carries context, and land that result. Stop watchers that produce nothing to keep (Monitors, servers, `/loop`), noting how to restart them. Done when nothing this session started is still running.
+3. **Temp files** die at reboot: the scratchpad, `/tmp`, `$TMPDIR`. Move every file this session wrote or relied on that still matters: project files into their repo, the rest into `~/.claude/projects/*/${CLAUDE_SESSION_ID}/wind-down/`, beside this session's transcript. Done when no live context sits under a temp directory.
+4. **Session-only schedules** die at exit: CronCreate jobs besides the deadline, and `/loop`. Done when each one worth keeping has a restart line in the report.
+5. **Conversation-only knowledge**: decisions, findings and user corrections that live only in this transcript. Write each to its durable home: memory, a commit message, or an issue or PR comment. Done when a fresh session in this project could continue without the transcript.
+6. **Git state** in each repo and worktree where this session made changes. Done when those changes are committed and their tracked branches pushed.
+7. **Remote threads** this session worked: post where things stand and what comes next. Done when each one is current.
 
 ## 3. Report
 
