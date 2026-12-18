@@ -1,10 +1,17 @@
 ---
 name: wind-down
-description: Make everything this session would lose on exit or reboot durable, within a time budget. Run it only when the user asks to wind down, in words or with the command, or when the agent that started you asks you to run it, quoting the start of your brief.
+description: Make everything this session would lose on exit or reboot durable, within a time budget. Run it only when the user asks to wind down in their own message, in words or with the command, or when the agent that started you asks you to run it, quoting the start of your brief.
 argument-hint: "[duration: 90s, 5m, 1h]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/wind-down/deadline.py *)
 hooks:
   PostToolUse:
+    - hooks:
+        - type: command
+          command: python3
+          args:
+            - ${CLAUDE_PLUGIN_ROOT}/skills/wind-down/deadline.py
+            - hook
+  UserPromptSubmit:
     - hooks:
         - type: command
           command: python3
@@ -28,7 +35,7 @@ Invoking this skill authorizes finishing the session's work the way it was alrea
 
 Every other outward action becomes a needs-you bullet in the report.
 
-**Child.** You are a child when the agent that started you asked for this wind-down: the coordinator, or an agent whose message quotes the opening words of the brief you were started with. Never run it for any other agent. A child's brief limits outrank the authorizations above.
+**Child.** You are a child when the agent that started you asked for this wind-down: the coordinator, or an agent whose message quotes the opening words of the brief you were started with. Never run it for any other agent. The authorizations above are the user's, so a child gains none of them: it commits, pushes and posts only as far as its brief already allowed, and hands the rest to the agent that started it.
 
 ## 1. Start the clock
 
