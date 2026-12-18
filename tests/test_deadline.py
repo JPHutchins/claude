@@ -5,9 +5,12 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
+
+if TYPE_CHECKING:
+	from collections.abc import Callable
 
 SCRIPT = (
 	Path(__file__).parents[1] / "plugins" / "wind-down" / "skills" / "wind-down" / "deadline.py"
@@ -54,6 +57,29 @@ def started(temp: Path, duration: str, session: str = SESSION) -> Run:
 	run = deadline(temp, "start", duration)
 	hook(temp, session, f"python3 /plugin/deadline.py start {duration}", run.out)
 	return run
+
+
+def stopped(temp: Path, status: str, session: str = SESSION) -> Run:
+	run = deadline(temp, "stop", status)
+	hook(temp, session, f"python3 /plugin/deadline.py stop {status}", run.out)
+	return run
+
+
+def compaction(
+	temp: Path, event: str, trigger: str, instructions: str | None, session: str = SESSION
+) -> Run:
+	return deadline(
+		temp,
+		"hook",
+		stdin=json.dumps(
+			{
+				"session_id": session,
+				"hook_event_name": event,
+				"trigger": trigger,
+				"custom_instructions": instructions,
+			}
+		),
+	)
 
 
 def fields(run: Run) -> dict[str, str]:
@@ -122,13 +148,20 @@ def test_the_hook_adds_the_cron_prompt_as_context_once_after_the_deadline(tmp_pa
 	assert second == Run(0, "", "")
 
 
-def test_stop_clears_the_deadline(tmp_path: Path) -> None:
+@pytest.mark.parametrize("status", ["safe", "not-yet"])
+def test_stop_prints_the_status_and_ends_the_nudges(tmp_path: Path, status: str) -> None:
 	started(tmp_path, "0s")
-	stop = deadline(tmp_path, "stop")
-	hook(tmp_path, SESSION, "python3 /plugin/deadline.py stop", stop.out)
 
+	assert stopped(tmp_path, status) == Run(0, f"status: {status}\n", "")
 	assert hook(tmp_path, SESSION) == Run(0, "", "")
-	assert not state_file(tmp_path).exists()
+
+
+@pytest.mark.parametrize("args", [("stop",), ("stop", "maybe")])
+def test_stop_needs_the_status(tmp_path: Path, args: tuple[str, ...]) -> None:
+	run = deadline(tmp_path, *args)
+
+	assert run.code == 2
+	assert run.err.startswith("usage:")
 
 
 def test_the_hook_keeps_each_session_to_its_own_deadline(tmp_path: Path) -> None:
@@ -158,3 +191,91 @@ def test_an_unknown_command_prints_usage(tmp_path: Path) -> None:
 
 	assert run.code == 2
 	assert run.err.startswith("usage:")
+
+
+def no_wind_down(temp: Path) -> None:
+	pass
+
+
+def in_progress(temp: Path) -> None:
+	started(temp, "1h")
+
+
+def reported_not_yet(temp: Path) -> None:
+	started(temp, "1h")
+	stopped(temp, "not-yet")
+
+
+def reported_safe(temp: Path) -> None:
+	started(temp, "1h")
+	stopped(temp, "safe")
+
+
+SUMMARY = "This session ran /wind-down"
+SILENT = Run(0, "", "")
+
+
+class Compaction(NamedTuple):
+	wind_down: Callable[[Path], None]
+	trigger: str
+	instructions: str | None
+	code: int
+	out: str
+	err: str
+
+
+@pytest.mark.parametrize(
+	"case",
+	[
+		Compaction(no_wind_down, "manual", None, 0, "", ""),
+		Compaction(in_progress, "manual", None, 2, "", "wind-down in progress"),
+		Compaction(in_progress, "manual", "anyway", 0, "", ""),
+		Compaction(in_progress, "auto", None, 0, "", ""),
+		Compaction(reported_not_yet, "manual", None, 2, "", "wind-down reported NOT YET"),
+		Compaction(
+			reported_not_yet, "manual", "keep the tests", 2, "", "wind-down reported NOT YET"
+		),
+		Compaction(reported_not_yet, "manual", "Anyway, keep the tests", 0, "", ""),
+		Compaction(reported_not_yet, "auto", None, 0, "", ""),
+		Compaction(reported_safe, "manual", None, 0, SUMMARY, ""),
+		Compaction(reported_safe, "manual", "keep the tests", 0, SUMMARY, ""),
+		Compaction(reported_safe, "auto", None, 0, SUMMARY, ""),
+	],
+	ids=lambda case: f"{case.wind_down.__name__}-{case.trigger}-{case.instructions}",
+)
+def test_a_compaction_is_blocked_until_safe_to_exit_and_then_focused(
+	tmp_path: Path, case: Compaction
+) -> None:
+	case.wind_down(tmp_path)
+
+	run = compaction(tmp_path, "PreCompact", case.trigger, case.instructions)
+
+	assert run.code == case.code
+	assert run.out.startswith(case.out)
+	assert run.err.startswith(case.err)
+	assert bool(run.out) == bool(case.out)
+	assert bool(run.err) == bool(case.err)
+
+
+def test_a_finished_compaction_forgets_the_report(tmp_path: Path) -> None:
+	reported_safe(tmp_path)
+
+	compaction(tmp_path, "PostCompact", "manual", None)
+
+	assert compaction(tmp_path, "PreCompact", "manual", None) == SILENT
+	assert not state_file(tmp_path).exists()
+
+
+def test_a_compaction_during_the_wind_down_keeps_the_guard(tmp_path: Path) -> None:
+	in_progress(tmp_path)
+
+	compaction(tmp_path, "PostCompact", "auto", None)
+
+	assert compaction(tmp_path, "PreCompact", "manual", None).code == 2
+
+
+def test_a_compaction_reads_only_its_own_session(tmp_path: Path) -> None:
+	started(tmp_path, "1h", OTHER_SESSION)
+	stopped(tmp_path, "not-yet", OTHER_SESSION)
+
+	assert compaction(tmp_path, "PreCompact", "manual", None) == SILENT
