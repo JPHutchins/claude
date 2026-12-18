@@ -29,7 +29,7 @@ Every other outward action becomes a needs-you bullet in the report.
 
 ## 1. Start the clock
 
-Run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/wind-down/deadline.py start "$0"`. Schedule its `cron:` and `prompt:` lines with CronCreate, `recurring: false`. Once the deadline passes, this skill's hook nudges you mid-turn and the cron nudges you when idle.
+Run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/wind-down/deadline.py start "$ARGUMENTS"`. Schedule its `cron:` and `prompt:` lines with CronCreate, `recurring: false`. Once the deadline passes, this skill's hook nudges you mid-turn and the cron nudges you when idle.
 
 ## 2. Audit, most perishable first
 

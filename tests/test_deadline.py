@@ -74,6 +74,16 @@ def test_start_prints_the_deadline_its_cron_minute_and_the_nudge(tmp_path: Path)
 	assert not (tmp_path / "wind-down").exists()
 
 
+def test_start_with_no_arguments_defaults_to_five_minutes(tmp_path: Path) -> None:
+	before = int(time.time())
+	run = deadline(tmp_path, "start", "")
+	after = int(time.time())
+	deadline_line = run.out.splitlines()[0]
+
+	assert run.code == 0
+	assert before + 300 <= int(deadline_line.removeprefix("deadline: ")) <= after + 300
+
+
 def test_start_rejects_a_malformed_duration(tmp_path: Path) -> None:
 	run = deadline(tmp_path, "start", "5ms")
 
