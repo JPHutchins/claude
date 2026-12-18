@@ -248,7 +248,11 @@ def event(hook_input: object) -> Hook | None:
 			)
 		case {"session_id": str(session), "hook_event_name": "PreCompact", "trigger": str(trigger)}:
 			return Hook(session, Compacting(trigger == "manual", overridden=False))
-		case {"session_id": str(session), "hook_event_name": "UserPromptSubmit"}:
+		case {
+			"session_id": str(session),
+			"hook_event_name": "UserPromptSubmit",
+			"prompt": str(prompt),
+		} if not prompt.lstrip().startswith("/compact"):
 			return Hook(session, Prompted())
 		case {"session_id": str(session), "hook_event_name": "PostCompact"}:
 			return Hook(session, Compacted())
