@@ -62,19 +62,20 @@ def main(argv: list[str]) -> int:
 def start(budget: timedelta | None, now: int) -> int:
 	match budget:
 		case timedelta():
-			print(schedule(now + int(budget.total_seconds())))
+			print(schedule(now + int(budget.total_seconds()), children(budget)))
 			return 0
 		case None:
 			print("wind-down: expected a duration like 90s, 5m or 1h", file=sys.stderr)
 			return 2
 
 
-def schedule(deadline: int) -> str:
+def schedule(deadline: int, children_budget: str) -> str:
 	return "\n".join(
 		(
 			f"deadline: {deadline}",
 			f"cron: {cron(datetime.fromtimestamp(deadline + 59))}",
 			f"prompt: {NUDGE}",
+			f"children: {children_budget}",
 		)
 	)
 
@@ -131,6 +132,15 @@ def parse_duration(text: str) -> timedelta | None:
 		if (match := DURATION.fullmatch(text)) is None
 		else timedelta(seconds=int(match[1]) * UNIT_SECONDS[match[2]])
 	)
+
+
+def children(budget: timedelta) -> str:
+	"""The duration a child is given, leaving a fifth of the budget to land its report.
+
+	>>> [children(timedelta(minutes=minutes)) for minutes in (15, 3, 0)]
+	['720s', '144s', '0s']
+	"""
+	return f"{int(budget.total_seconds()) * 4 // 5}s"
 
 
 def cron(moment: datetime) -> str:
