@@ -17,7 +17,7 @@ hooks:
 
 The user is leaving and may reboot. Make every piece of context this session holds durable, so a later session, fresh or resumed, loses nothing. Context outranks the clock: the deadline is a nudge to triage, never a stop.
 
-Stop at a checkpoint: finish only the step in flight, and start no new phase beyond this skill's own steps. A review, test run, build or task of a plan or brief that has not started stays unstarted, and becomes a next-step line in its durable home.
+Stop at a checkpoint: finish only the step in flight, and start no new phase beyond this skill's own steps. A review, test run, build or task of a plan or brief that has not started stays unstarted, and becomes a next-step line in its durable home. After the report the user compacts this session and exits, so every report, this session's and each child's, points to durable homes and never carries the only copy of anything.
 
 Invoking this skill authorizes finishing the session's work the way it was already going:
 
@@ -28,7 +28,7 @@ Invoking this skill authorizes finishing the session's work the way it was alrea
 
 Every other outward action becomes a needs-you bullet in the report.
 
-**As a child.** When the agent that started you asked for this wind-down, you are its child, and your brief's limits outrank the authorizations above. As a subagent, skip the clock and the `stop` in step 4, since this skill's hook never sees a subagent's calls: give your own children the duration you were given, and forward each nudge you receive to those still running. Your report is your final message, without the resume line, and lists the steps of your brief you did not start, so that your parent can make them durable.
+**As a child.** When the agent that started you asked for this wind-down, you are its child, and your brief's limits outrank the authorizations above. As a subagent, skip the clock and the `stop` in step 4, since this skill's hook never sees a subagent's calls: give your own children the duration you were given, and forward each nudge you receive to those still running. Your report is your final message, without the resume and `/compact` lines, and lists the steps of your brief you did not start, so that your parent can make them durable.
 
 ## 1. Start the clock
 
@@ -58,14 +58,15 @@ The scope is this session's own work: what it started, wrote, changed or learned
 
 Decide the status first. It is `SAFE TO EXIT` only when every audit item is done, here and in every report from step 2, and `NOT YET: <the unmet item>` otherwise, whether that item waits on running work or on the user. Work still running is always `NOT YET: <what> still running`, and a child's `NOT YET` is this session's too, naming the child. Before deciding, call ListAgents where you have it: any subagent or teammate of this session it shows running is unmet.
 
-Run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/wind-down/deadline.py stop` and CronDelete the deadline job, so nothing nudges after the report.
+Run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/wind-down/deadline.py stop safe`, or `stop not-yet`, and CronDelete the deadline job, so nothing nudges after the report.
 
-The user is leaving work. Each bullet is a decision only the user can make, a restart line, or where rescued files went; with none of those, the report is the last two lines alone. The transcript already holds what you did. No bullet says that exiting would lose something while the status is `SAFE TO EXIT`. The status is always the final line:
+The user is leaving work. Each bullet is a decision only the user can make, a restart line, or where rescued files went; with none of those, the report is the last lines alone. The transcript already holds what you did. No bullet says that exiting would lose something while the status is `SAFE TO EXIT`. `/compact` is for the user to type while the prompt cache is warm, so it appears only with `SAFE TO EXIT`: this plugin's hook focuses that compaction on the report and blocks it until then. The status is always the final line:
 
 ```
 - <decision, restart line, or rescued-file location>
 claude --resume ${CLAUDE_SESSION_ID}
+/compact
 SAFE TO EXIT | NOT YET: <what is left>
 ```
 
-When work that kept the status at `NOT YET` finishes, land its result and report again.
+When work that kept the status at `NOT YET` finishes, land its result and report again, `stop` included.
