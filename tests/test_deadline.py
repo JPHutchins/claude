@@ -279,3 +279,53 @@ def test_a_compaction_reads_only_its_own_session(tmp_path: Path) -> None:
 	stopped(tmp_path, "not-yet", OTHER_SESSION)
 
 	assert compaction(tmp_path, "PreCompact", "manual", None) == SILENT
+
+
+def prompted(temp: Path, session: str = SESSION) -> Run:
+	return deadline(
+		temp,
+		"hook",
+		stdin=json.dumps(
+			{
+				"session_id": session,
+				"hook_event_name": "UserPromptSubmit",
+				"prompt": "one more thing",
+			}
+		),
+	)
+
+
+def test_an_automatic_compaction_keeps_a_not_yet_guard(tmp_path: Path) -> None:
+	reported_not_yet(tmp_path)
+
+	compaction(tmp_path, "PostCompact", "auto", None)
+
+	assert compaction(tmp_path, "PreCompact", "manual", None).code == 2
+
+
+@pytest.mark.parametrize("report", [reported_safe, reported_not_yet])
+def test_the_next_prompt_ends_the_report(tmp_path: Path, report: Callable[[Path], None]) -> None:
+	report(tmp_path)
+
+	assert prompted(tmp_path) == SILENT
+	assert compaction(tmp_path, "PreCompact", "manual", None) == SILENT
+	assert compaction(tmp_path, "PreCompact", "auto", None) == SILENT
+
+
+def test_a_prompt_during_the_wind_down_keeps_the_guard(tmp_path: Path) -> None:
+	in_progress(tmp_path)
+
+	prompted(tmp_path)
+
+	assert compaction(tmp_path, "PreCompact", "manual", None).code == 2
+
+
+@pytest.mark.parametrize(
+	"stale", ["in-progress 1000 waiting", "reported not-yet 1000", "reported safe 1000"]
+)
+def test_a_stale_wind_down_neither_blocks_nor_focuses(tmp_path: Path, stale: str) -> None:
+	state_file(tmp_path).parent.mkdir(parents=True)
+	state_file(tmp_path).write_text(stale)
+
+	assert compaction(tmp_path, "PreCompact", "manual", None) == SILENT
+	assert not state_file(tmp_path).exists()

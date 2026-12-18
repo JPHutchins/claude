@@ -2,7 +2,9 @@
 
 A sandboxed shell and the hooks see different temp directories, so ``start`` and ``stop`` only
 print. The skill's ``PostToolUse`` hook keeps each session's wind-down from what it reads of their
-output, and the plugin's ``PreCompact`` and ``PostCompact`` hooks read it.
+output, and the plugin's ``PreCompact`` and ``PostCompact`` hooks read it. A report stays current
+until the user's next prompt, and nothing outlives ``STALE_AFTER``, since a resumed session has the
+plugin's hooks but not the skill's.
 """
 
 import json
@@ -26,6 +28,7 @@ SUMMARY: Final = (
 IN_PROGRESS: Final = "wind-down in progress: /compact after its report, or run /compact anyway"
 NOT_YET: Final = "wind-down reported NOT YET: /compact after SAFE TO EXIT, or run /compact anyway"
 OVERRIDE: Final = re.compile(r"\banyway\b", re.IGNORECASE)
+STALE_AFTER: Final = timedelta(hours=1)
 DEFAULT_BUDGET: Final = timedelta(minutes=5)
 UNIT_SECONDS: Final = {"s": 1, "m": 60, "h": 3600, "": 60}
 DURATION: Final = re.compile(r"(\d+)([smh]?)")
@@ -41,6 +44,7 @@ class InProgress(NamedTuple):
 
 class Reported(NamedTuple):
 	safe: bool
+	at: int
 
 
 WindDown = InProgress | Reported
@@ -58,6 +62,10 @@ class Ticked(NamedTuple):
 	pass
 
 
+class Prompted(NamedTuple):
+	pass
+
+
 class Compacting(NamedTuple):
 	manual: bool
 	overridden: bool
@@ -67,7 +75,7 @@ class Compacted(NamedTuple):
 	pass
 
 
-Event = Started | Stopped | Ticked | Compacting | Compacted
+Event = Started | Stopped | Ticked | Prompted | Compacting | Compacted
 
 
 class Hook(NamedTuple):
@@ -138,7 +146,7 @@ def hook(received: Hook | None, directory: Path, now: int) -> Reaction:
 
 
 def record(file: Path, before: WindDown | None, event: Event, now: int) -> Reaction:
-	match transition(event, before, now):
+	match transition(event, current(before, now), now):
 		case (after, reaction) if after == before:
 			return reaction
 		case (after, reaction):
@@ -153,19 +161,41 @@ def transition(
 		case Started(deadline):
 			return InProgress(deadline, nudged=False), Silent()
 		case Stopped(safe):
-			return Reported(safe), Silent()
+			return Reported(safe, now), Silent()
 		case Ticked():
 			return tick(wind_down, now)
-		case Compacting(manual, overridden):
-			return wind_down, guard(wind_down, blockable=manual and not overridden)
-		case Compacted():
+		case Prompted():
 			match wind_down:
 				case Reported():
 					return None, Silent()
 				case _:
 					return wind_down, Silent()
+		case Compacting(manual, overridden):
+			return wind_down, guard(wind_down, blockable=manual and not overridden)
+		case Compacted():
+			match wind_down:
+				case Reported(safe=True):
+					return None, Silent()
+				case _:
+					return wind_down, Silent()
 		case _:
 			assert_never(event)
+
+
+def current(wind_down: WindDown | None, now: int) -> WindDown | None:
+	"""The session's wind-down, unless it went stale.
+
+	>>> hour = int(STALE_AFTER.total_seconds())
+	>>> [current(InProgress(deadline=0, nudged=True), now) for now in (hour, hour + 1)]
+	[InProgress(deadline=0, nudged=True), None]
+	>>> [current(Reported(safe=True, at=0), now) for now in (hour, hour + 1)]
+	[Reported(safe=True, at=0), None]
+	"""
+	match wind_down:
+		case InProgress(since) | Reported(_, since) if now > since + STALE_AFTER.total_seconds():
+			return None
+		case _:
+			return wind_down
 
 
 def tick(wind_down: WindDown | None, now: int) -> tuple[WindDown | None, Reaction]:
@@ -179,7 +209,7 @@ def tick(wind_down: WindDown | None, now: int) -> tuple[WindDown | None, Reactio
 def guard(wind_down: WindDown | None, *, blockable: bool) -> Reaction:
 	"""What a compaction gets from the session's wind-down.
 
-	>>> wind_downs = (None, InProgress(0, nudged=True), Reported(safe=False), Reported(safe=True))
+	>>> wind_downs = (None, InProgress(0, nudged=True), Reported(False, 0), Reported(True, 0))
 	>>> [type(guard(wind_down, blockable=True)).__name__ for wind_down in wind_downs]
 	['Silent', 'Block', 'Block', 'Instructions']
 	>>> [type(guard(wind_down, blockable=False)).__name__ for wind_down in wind_downs]
@@ -218,6 +248,8 @@ def event(hook_input: object) -> Hook | None:
 			)
 		case {"session_id": str(session), "hook_event_name": "PreCompact", "trigger": str(trigger)}:
 			return Hook(session, Compacting(trigger == "manual", overridden=False))
+		case {"session_id": str(session), "hook_event_name": "UserPromptSubmit"}:
+			return Hook(session, Prompted())
 		case {"session_id": str(session), "hook_event_name": "PostCompact"}:
 			return Hook(session, Compacted())
 		case {"session_id": str(session), "hook_event_name": "PostToolUse"}:
@@ -321,8 +353,8 @@ def render(wind_down: WindDown) -> str:
 	match wind_down:
 		case InProgress(deadline, nudged):
 			return f"in-progress {deadline} {'nudged' if nudged else 'waiting'}"
-		case Reported(safe):
-			return f"reported {'safe' if safe else 'not-yet'}"
+		case Reported(safe, at):
+			return f"reported {'safe' if safe else 'not-yet'} {at}"
 		case _:
 			assert_never(wind_down)
 
@@ -331,16 +363,16 @@ def parse(text: str) -> WindDown | None:
 	"""A session's wind-down as ``render`` wrote it.
 
 	>>> wind_downs = (InProgress(1797532354, nudged=False), InProgress(0, nudged=True))
-	>>> [parse(render(wind_down)) for wind_down in (*wind_downs, Reported(safe=False))]
-	[InProgress(deadline=1797532354, nudged=False), InProgress(deadline=0, nudged=True), Reported(safe=False)]
-	>>> parse("1797532354"), parse("in-progress soon waiting")
-	(None, None)
+	>>> [parse(render(wind_down)) for wind_down in (*wind_downs, Reported(False, 1797532354))]
+	[InProgress(deadline=1797532354, nudged=False), InProgress(deadline=0, nudged=True), Reported(safe=False, at=1797532354)]
+	>>> parse("1797532354"), parse("in-progress soon waiting"), parse("reported safe")
+	(None, None, None)
 	"""
 	match text.split():
 		case ["in-progress", deadline, "waiting" | "nudged" as nudged] if deadline.isdigit():
 			return InProgress(int(deadline), nudged == "nudged")
-		case ["reported", "safe" | "not-yet" as status]:
-			return Reported(status == "safe")
+		case ["reported", "safe" | "not-yet" as status, at] if at.isdigit():
+			return Reported(status == "safe", int(at))
 		case _:
 			return None
 
