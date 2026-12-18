@@ -56,6 +56,10 @@ def started(temp: Path, duration: str, session: str = SESSION) -> Run:
 	return run
 
 
+def fields(run: Run) -> dict[str, str]:
+	return dict(line.split(": ", 1) for line in run.out.splitlines())
+
+
 def state_file(temp: Path, session: str = SESSION) -> Path:
 	return temp / "wind-down" / session
 
@@ -64,7 +68,7 @@ def test_start_prints_the_deadline_its_cron_minute_and_the_nudge(tmp_path: Path)
 	before = int(time.time())
 	run = deadline(tmp_path, "start", "90s")
 	after = int(time.time())
-	lines = dict(line.split(": ", 1) for line in run.out.splitlines())
+	lines = fields(run)
 	moment = datetime.fromtimestamp(int(lines["deadline"]) + 59)
 
 	assert run.code == 0
@@ -78,10 +82,17 @@ def test_start_with_no_arguments_defaults_to_five_minutes(tmp_path: Path) -> Non
 	before = int(time.time())
 	run = deadline(tmp_path, "start", "")
 	after = int(time.time())
-	deadline_line = run.out.splitlines()[0]
 
 	assert run.code == 0
-	assert before + 300 <= int(deadline_line.removeprefix("deadline: ")) <= after + 300
+	assert before + 300 <= int(fields(run)["deadline"]) <= after + 300
+
+
+def test_start_gives_children_a_duration_that_start_accepts(tmp_path: Path) -> None:
+	children = fields(deadline(tmp_path, "start", "15m"))["children"]
+	child = deadline(tmp_path, "start", children)
+
+	assert children == "720s"
+	assert child.code == 0
 
 
 def test_start_rejects_a_malformed_duration(tmp_path: Path) -> None:
@@ -99,7 +110,7 @@ def test_the_hook_records_a_started_deadline_and_is_silent_before_it(tmp_path: P
 
 
 def test_the_hook_adds_the_cron_prompt_as_context_once_after_the_deadline(tmp_path: Path) -> None:
-	prompt = started(tmp_path, "0s").out.splitlines()[-1].removeprefix("prompt: ")
+	prompt = fields(started(tmp_path, "0s"))["prompt"]
 
 	first, second = hook(tmp_path, SESSION), hook(tmp_path, SESSION)
 
