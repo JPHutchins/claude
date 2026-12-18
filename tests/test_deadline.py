@@ -281,7 +281,7 @@ def test_a_compaction_reads_only_its_own_session(tmp_path: Path) -> None:
 	assert compaction(tmp_path, "PreCompact", "manual", None) == SILENT
 
 
-def prompted(temp: Path, session: str = SESSION) -> Run:
+def prompted(temp: Path, prompt: str = "one more thing", session: str = SESSION) -> Run:
 	return deadline(
 		temp,
 		"hook",
@@ -289,7 +289,7 @@ def prompted(temp: Path, session: str = SESSION) -> Run:
 			{
 				"session_id": session,
 				"hook_event_name": "UserPromptSubmit",
-				"prompt": "one more thing",
+				"prompt": prompt,
 			}
 		),
 	)
@@ -329,3 +329,11 @@ def test_a_stale_wind_down_neither_blocks_nor_focuses(tmp_path: Path, stale: str
 
 	assert compaction(tmp_path, "PreCompact", "manual", None) == SILENT
 	assert not state_file(tmp_path).exists()
+
+
+def test_a_compact_prompt_keeps_the_report(tmp_path: Path) -> None:
+	reported_safe(tmp_path)
+
+	prompted(tmp_path, "/compact keep the tests")
+
+	assert compaction(tmp_path, "PreCompact", "manual", None).out.startswith(SUMMARY)
