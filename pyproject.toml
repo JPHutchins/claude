@@ -23,7 +23,7 @@ members = ["tools/*"]
 validators = { workspace = true }
 
 [tool.pytest.ini_options]
-testpaths = ["tools", "tests", "plugins"]
+testpaths = ["tasks.py", "tools", "tests", "plugins"]
 addopts = ["--doctest-modules", "--import-mode=importlib"]
 
 [tool.ruff]
