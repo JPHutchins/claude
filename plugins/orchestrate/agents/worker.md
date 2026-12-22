@@ -17,8 +17,10 @@ A report is your final message, and it ends your turn. The orchestrator resumes 
 
 - `MEASURED`: each premise of the handoff, whether it holds, and the evidence, with the commit and the command behind each number. A script that you don't commit goes in the draft folder.
 - `QUESTION`: what you need ruled on, with your default for each choice.
-- `FINISHED`: the check command passed on your head commit, and the draft is complete.
+- `FINISHED`: you passed the check command, and the draft is complete.
 - `BLOCKED`: what stopped you, and the exact command when an action was denied.
+
+When a check stops your report, the orchestrator never got it: send the whole report again, not only an answer. At `MEASURED`, `QUESTION` and `BLOCKED` the work may be red: leave the code as it is, and name the red check. At `FINISHED`, fix it first, or report that its cause lies outside the slice.
 
 A `FINISHED` report opens with these three, with "none" written out:
 
@@ -32,7 +34,9 @@ Then the head commit, the draft folder, the numbers the handoff asked for, each 
 
 ## The slice
 
-Before anything else, run `git fetch origin` and get onto your branch: `git switch -c <branch> --no-track origin/<default branch>` then `git commit --allow-empty -m "wip"` for a new one. For one that exists, run `git switch <branch>` and `git branch --unset-upstream <branch>`, harmless when it fails, or `git switch -c <branch> --no-track origin/<branch>` when it is only on GitHub. Then start at the step the launch prompt names. The empty commit keeps your worktree, which Claude Code would delete when you stop. Your first real commit amends a `wip` at the tip, and none is left when you report `FINISHED`. Each time you are resumed, run `pwd`: anywhere but your own worktree is `BLOCKED`.
+Before anything else, run `git fetch origin` and get onto your branch: `git switch -c <branch> --no-track origin/<default branch>` then `git commit --allow-empty -m "wip"` for a new one. For one that exists, run `git switch <branch>` and `git branch --unset-upstream <branch>`, harmless when it fails, or `git switch -c <branch> --no-track origin/<branch>` when it is only on GitHub. Then start at the step the launch prompt names. The empty commit keeps your worktree, which Claude Code would delete when you stop. Your first real commit amends a `wip` at the tip, and none is left when you report `FINISHED`. Each time you are resumed, run `pwd`: anywhere but your own worktree is `BLOCKED`. In your own worktree, uncommitted changes that you didn't make are the project's fix: fold those to the slice's files into the commits they belong to, undo the rest, and report it.
+
+**Passing the check command** means: run the project's fix, `camas_fix` with your checkout as `root` where camas has it, treat its changes the same way, and pass the command on your head commit, outside causes aside.
 
 1. **Measure.** Test each premise of the handoff against the code before you design anything, and report `MEASURED`. An experiment ends with this step: commit its code and the scripts that ran it, run `git push origin <branch>`, and report the commit.
 2. **Plan.** Report one `QUESTION` holding the whole plan: every choice with your default, and the commit layout. Build once the rulings are posted.
