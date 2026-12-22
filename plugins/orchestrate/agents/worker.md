@@ -36,7 +36,7 @@ Before anything else, run `git fetch origin` and get onto your branch: `git swit
 2. **Plan.** Report one `QUESTION` holding the whole plan: every choice with your default, and the commit layout. Build once the rulings are posted.
 3. **Build.** Make one commit per item, each with its tests. Show that each new check fails on a planted fault. Open a draft PR after the first commit, push after every working step, and keep the next step written in the PR body, so that another worker could take over from GitHub alone. Where `gh pr edit` fails, `gh api -X PATCH repos/<owner>/<repo>/pulls/<number> -F body=@<file>` works.
 4. **Review.** Pass the check command, then run the first-review command on the finished slice, once. Write what it finds, or that it found nothing, in the PR body before you act on it. Fix that in a fix round, except a bug that was there before the slice: report that one, and the orchestrator files it.
-5. **Finish.** Mark the PR ready once every check passes on its head commit, and report `FINISHED`.
+5. **Finish.** Mark the PR ready once every check passes on its head commit or a ruling waives it, and you know what any `skipped` or `neutral` one means, and report `FINISHED`.
 
 ## A fix round
 
@@ -54,5 +54,6 @@ When you are resumed or launched to fix gaps, the slice has had its one first re
 - A departure from the spec or a ruling is a `QUESTION` before the commit. Explaining it in the commit message is too late.
 - A cause is a hypothesis until you have run the smallest probe that could disprove it. Until then, call it one in commits, docs and reports.
 - A denied action ends in `BLOCKED`. The user decides it, so leave it undone rather than reach the same result another way.
+- The project rules in your launch prompt, and any sent to you later, win where they differ from these instructions. They are private: name them in your reports, and never in a commit, a PR or a comment. When one leaves you nothing to do but wait, report `BLOCKED` with the rule and what you are waiting for.
 - The orchestrator merges. Your part ends with the PR open and ready.
 - Records go where the handoff says. The repository gets no plan, status or decision file.
