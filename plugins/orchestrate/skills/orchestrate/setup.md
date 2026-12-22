@@ -31,7 +31,8 @@ The table can't foresee how every project is run. Below it, the file has a `Proj
 
 - a review bot: who answers it, when it is satisfied, and what becomes of a finding after that
 - hours in which nothing may be pushed or merged
-- a check that is too slow for a worker, and is left to CI
+- a check that only CI can run, or that is too slow for a worker
+- a branch pushed without a PR before it has passed, as a backup or for such a check
 - small leftovers that go on one shared issue
 
 ## Work already under way
@@ -79,7 +80,7 @@ passed:
 
 Without `always()`, a failure in another job skips this one, and GitHub counts a skipped check as passed. List every job, the ones that some PRs skip included, since one left out can fail unseen. A job that is skipped by mistake passes too, so add `|| contains(needs.*.result, 'skipped')` where no listed job is ever skipped on purpose. `needs` reaches no other workflow file: each file that runs on every PR gets such a job, under a name of its own, and the ruleset requires all of those.
 
-Until the project has that job, a missing name would block every PR. So record the gate as waiting for it, and make the job the first chore. Plant a fault in another job and see `passed` fail, then merge the chore. An open PR whose last CI run is older than the job doesn't report it, not even after a re-run. Merge the verified ones, and rebase the others or close and reopen them. Then turn the gate on.
+Until the project has that job, a missing name would block every PR. So record the gate as waiting for it, and make the job the first chore. Plant a fault in another job on a throwaway PR, pushed unchecked, and see `passed` fail, close that PR, then merge the chore. An open PR whose last CI run is older than the job doesn't report it, not even after a re-run. Merge the verified ones, and rebase the others or close and reopen them. Then turn the gate on.
 
 The commands are for merge commits without the strict option. Another merge method in the settings changes the three flags and `allowed_merge_methods` to match, and `strict` sets the policy to `true`.
 
@@ -125,8 +126,8 @@ gh api -X POST repos/<owner>/<repo>/rulesets --input <file>
 
 15368 is GitHub Actions. Without an id, anyone who can write to the repository can set a passing status under the check's name. For a check from another app, `gh api repos/<owner>/<repo>/commits/<sha>/check-runs --jq '.check_runs[]|[.name,.app.id]|@tsv'` shows the id. `orchestrate/verified` stays without one, since you set it with the user's login.
 
-Read the ruleset back, set the row to `on`, and tell the user which checks it requires. See it work on the next PR that is ready, has no conflict and has passed CI: until it has the status, `gh pr view <number> --json mergeStateStatus` answers `BLOCKED`.
+Read the ruleset back, set the row to `on`, and tell the user which checks it requires. See it work on the next PR that has passed CI: before you set the status, `mergeStateStatus` is `BLOCKED`.
 
 ## Permission rule
 
-A fix round ends in a force push to the worker's own branch. Unless the user's permission rules already allow that, offer to add `Bash(git push --force-with-lease origin <prefix>*)` to the repository's `.claude/settings.local.json`, once git ignores that file. A rule there reaches the workers in their worktrees. Tell the user that its `*` also matches a push to another branch, such as `<prefix>x:release`, and that the merge gate refuses that for the default branch only. Recommend the rule only when the gate is on and no other branch needs protecting. While the gate waits, the rule waits with it: offer it when you turn the gate on. The branch of an adopted PR seldom has the prefix, and needs a rule of its own.
+Unless the user's permission rules already allow your force pushes, offer to add `Bash(git push --force-with-lease origin <prefix>*)` to the repository's `.claude/settings.local.json`, once git ignores that file. Tell the user that its `*` also matches a push to another branch, such as `<prefix>x:release`, and that the merge gate refuses that for the default branch only. Recommend it only when the gate is on and no other branch needs protecting. With a waiting gate, offer it when that goes on. An adopted PR's branch may need its own rule.

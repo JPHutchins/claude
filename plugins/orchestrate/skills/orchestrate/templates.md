@@ -69,15 +69,31 @@ The Agent call's prompt, private to the worker. Wind-down tells a worker apart b
 
 Handoff: <link>
 Rulings: <links to every one since, or none yet>
-Branch: <prefix><slice>, new | already pushed: continue it
+Branch: <prefix><slice>, new | exists: continue it
+Draft folder: ~/.local/state/orchestrate/<owner>/<repo>/<slice>/
 Start at: Measure | Measure, and end there: an experiment | Plan | Build | Review | a fix round
 Check: <command from the settings>
-First review: <command from the settings> | already done, its findings are in the PR body
+First review: <command from the settings> | already done, its findings are in notes.md
 Fix-round review: <command from the settings>
 Project rules: <every one in the settings that binds workers, and every fact noted there, or none>
 Read first: <the settings' reading list>
 Private values: <any, or none>
-You may, without asking: commit to your branch, push it, force-push it with --force-with-lease, open its PR, edit that PR's body, mark it ready, and comment on it and on <the slice's issue>. Nothing else leaves this machine.
+You may, without asking: commit to your branch, and write in the draft folder. <For an experiment: push the branch.> Nothing else leaves this machine.
+```
+
+## Failed rounds
+
+One comment for each slice, edited after each round. It quotes the code, without private values, since an unpushed commit has no link.
+
+```
+**FAIL, round <n>: <slice>**, at <commit>. <The gaps in one line>
+
+<numbered gaps, each with file and line, the code, and what would close it>
+
+<details><summary>Earlier rounds</summary>
+
+<each, latest first>
+</details>
 ```
 
 ## Verification
@@ -85,16 +101,16 @@ You may, without asking: commit to your branch, push it, force-push it with --fo
 A comment on the PR.
 
 ```
-**<PASS | PASS+NOTES | FAIL>** at <full commit sha>. <The gaps or notes in one line>
+**<PASS | PASS+NOTES>** at <full commit sha>. <The notes in one line>
 
 <details><summary>What was checked</summary>
 
 Checks: <the run, and that every one passed on this commit. Or: each that didn't, with its log or what it means, and any that the user waived>
-Project rules: <that the ones that bear on the PR are met, or which gap is about one, without private values>
+Project rules: <each that bears on the PR is met, without private values>
 Spec: <the checker's table>
 Numbers: <each claim, and how it was reproduced>
-Gaps: <numbered, each with file and line, and what would close it>
-Settled by a ruling: <the gap, the ruling's link and the earlier record's>. Or: none.
+Failed rounds: <link>. Or: none.
+Settled by a ruling: <the gap, and the ruling's link>. Or: none.
 </details>
 ```
 
