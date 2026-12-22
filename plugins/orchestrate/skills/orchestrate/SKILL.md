@@ -34,7 +34,7 @@ Decide the rest yourself: design inside the spec, names, commit layout, tests, t
 
 **One writer per checkout.** Read a worker's commits with `git show` and `git diff`, or in a scratch worktree. Once the worker has reported `FINISHED`, you may amend a wrong commit message in its checkout, but no file. Name the new commits to the worker if you resume it.
 
-**Launch every agent from the project's main checkout.** An agent starts in the folder your shell is in, and a worker's worktree is made from the repository there, so `cd` back first.
+**Your shell stays in the project's main checkout.** An agent starts in the folder your shell is in, and one without a worktree of its own resumes there. Work elsewhere with `git -C`, absolute paths or a subshell. Replace a worker whose worktree was removed or made again.
 
 **Your own claims need proof too.** Call a cause a hypothesis until the smallest probe that could disprove it has run. Correct a wrong claim everywhere it was posted.
 
@@ -73,7 +73,7 @@ Run it for one slice at a time. Slices whose files don't overlap may run side by
 3. **Record** the round. Done when the record holds each decision with its reason, and each deferral links the place it went to.
 4. **Hand off** the slice: post the handoff on its issue, then launch the worker.
    - Call the Agent tool with `orchestrate:worker` and `isolation: worktree`, or with `orchestrate:worker-in-main-checkout` when the settings choose the main checkout. Leave `model` and `effort` to the agent file.
-   - Check what took effect, once the worker has made its first call and again after every resume: `grep -h '"type":"assistant"' ~/.claude/projects/*/${CLAUDE_SESSION_ID}/subagents/agent-<id>.jsonl | tail -1 | grep -oE '"(timestamp|model|effort|cwd)":"[^"]*"'`. Only an entry newer than the launch or resume counts. Stop a worker whose model, effort or checkout is wrong. If you had just launched it on a new branch, delete that branch and its worktree and launch it again. If not, replace it.
+   - Check what took effect, once the worker has made its first call and again after every resume: `grep -h '"type":"assistant"' ~/.claude/projects/*/${CLAUDE_SESSION_ID}/subagents/agent-<id>.jsonl | tail -1 | grep -oE '"(timestamp|model|effort|cwd)":"[^"]*"'`. Only an entry newer than the launch or resume counts. After a resume in the wrong folder, repeat it from the main checkout, unless its worktree is gone. Stop a worker whose model or effort is wrong, whose worktree is gone, or that was launched in the wrong checkout. If you had just launched it on a new branch, delete that branch and its worktree and launch it again. If not, replace it.
    - Done when that shows Opus at medium in the right checkout.
 5. **Rule on what it measured.** The worker reports `MEASURED` and stops. Have the numbers that your ruling rests on reproduced, as in step 9. Post what follows from them on the slice's issue, corrections to the spec included, then resume the worker with the link: SendMessage to its agent id. An experiment ends here instead: post what it showed with a link to its branch, then close it and clean up as after a merge. Its branch stays on GitHub.
 6. **Rule on its plan.** The worker reports one `QUESTION` and stops. Answer every choice, taking the ones on the stop list to the user. Done when the rulings are posted and the worker has the link.
