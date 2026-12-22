@@ -23,7 +23,7 @@ Write `~/.config/orchestrate/<owner>/<repo>.md`, one row for each setting. It is
 
 The file's table has a third column, `From`: who set the value, the date, and where it was decided. A value that nobody chose says `default`. Update the row whenever the user changes one.
 
-The merge gate's row is `on`, `declined`, `unavailable`, or `approved, waiting for <what>`, with `strict` added when the user chose that option.
+The merge gate's row is `on`, `declined`, `unavailable`, or `approved, waiting for <what>`, with `override` or `no override`, and `strict` when the user chose it. When an `on` or `approved` says nothing of the override, offer that once, before the gate goes on. To change a gate that is on, `PUT` its current ruleset to `repos/<owner>/<repo>/rulesets/<id>`, with only `bypass_actors` changed, and name `https://github.com/<owner>/<repo>/settings/rules/<id>` to the user.
 
 ## Project rules
 
@@ -31,7 +31,8 @@ The table can't foresee how every project is run. Below it, the file has a `Proj
 
 - a review bot: who answers it, when it is satisfied, and what becomes of a finding after that
 - hours in which nothing may be pushed or merged
-- a check that is too slow for a worker, and is left to CI
+- a check that only CI can run, or that is too slow for a worker
+- a branch pushed without a PR before it has passed, as a backup or for such a check
 - small leftovers that go on one shared issue
 
 ## Work already under way
@@ -59,11 +60,14 @@ Before you offer the main checkout, look for `Stop` hooks that change files. The
 GitHub refuses a merge until the project's own checks and `orchestrate/verified` have passed on the head commit. Tell the user what it costs before asking:
 
 - Every PR into the default branch needs the status, their own and a bot's included.
-- Direct pushes to that branch are refused, and admins get no bypass. Name to the user what pushes there now. `gh api 'repos/<owner>/<repo>/activity?ref=refs/heads/<default branch>&activity_type=push&time_period=quarter'` lists the pushes that weren't PR merges, and a release command may make one too.
+- Direct pushes to that branch are refused, the user's included. Say what pushes there now. `gh api 'repos/<owner>/<repo>/activity?ref=refs/heads/<default branch>&activity_type=push&time_period=quarter'` lists the pushes that weren't PR merges, and a release command may make one too.
 - Squash and rebase merges are turned off for the whole repository, PRs into other branches included.
 - A private repository needs a paid GitHub plan. Without one GitHub answers 403: say that nothing enforces the gate there, write `unavailable` in its row, and keep setting the status anyway.
 
-Offer one option, off by default: `strict_required_status_checks_policy`, which refuses a PR that is behind the default branch. Every merge then costs each other open PR a rebase, a CI run and a verification.
+Offer two options:
+
+- **The override**, recommended: repository admins can merge a PR past the gate, and direct pushes stay refused. Agents use the user's login, so GitHub no longer stops one that merges too early.
+- **Strict**, off by default: `strict_required_status_checks_policy` refuses a PR that is behind the default branch. Every merge then costs each other open PR a rebase, a CI run and a verification.
 
 Name only checks that report on every PR under a fixed name. A project whose job names change needs one last job that stands for all the others, and fails when any of them failed or was cancelled:
 
@@ -79,9 +83,9 @@ passed:
 
 Without `always()`, a failure in another job skips this one, and GitHub counts a skipped check as passed. List every job, the ones that some PRs skip included, since one left out can fail unseen. A job that is skipped by mistake passes too, so add `|| contains(needs.*.result, 'skipped')` where no listed job is ever skipped on purpose. `needs` reaches no other workflow file: each file that runs on every PR gets such a job, under a name of its own, and the ruleset requires all of those.
 
-Until the project has that job, a missing name would block every PR. So record the gate as waiting for it, and make the job the first chore. Plant a fault in another job and see `passed` fail, then merge the chore. An open PR whose last CI run is older than the job doesn't report it, not even after a re-run. Merge the verified ones, and rebase the others or close and reopen them. Then turn the gate on.
+Until the project has that job, a missing name would block every PR. So record the gate as waiting for it, and make the job the first chore. Plant a fault in another job on a throwaway PR, pushed unchecked, and see `passed` fail, close that PR, then merge the chore. An open PR whose last CI run is older than the job doesn't report it, not even after a re-run. Merge the verified ones, and rebase the others or close and reopen them. Then turn the gate on.
 
-The commands are for merge commits without the strict option. Another merge method in the settings changes the three flags and `allowed_merge_methods` to match, and `strict` sets the policy to `true`.
+The commands are for merge commits with the override. Without it, `bypass_actors` stays empty. Another merge method in the settings changes the three flags and `allowed_merge_methods` to match, and `strict` sets the policy to `true`.
 
 ```
 gh api -X PATCH repos/<owner>/<repo> -F allow_merge_commit=true -F allow_squash_merge=false -F allow_rebase_merge=false
@@ -93,7 +97,13 @@ gh api -X POST repos/<owner>/<repo>/rulesets --input <file>
   "name": "orchestrate",
   "target": "branch",
   "enforcement": "active",
-  "bypass_actors": [],
+  "bypass_actors": [
+    {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "pull_request"
+    }
+  ],
   "conditions": {
     "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] }
   },
@@ -125,8 +135,8 @@ gh api -X POST repos/<owner>/<repo>/rulesets --input <file>
 
 15368 is GitHub Actions. Without an id, anyone who can write to the repository can set a passing status under the check's name. For a check from another app, `gh api repos/<owner>/<repo>/commits/<sha>/check-runs --jq '.check_runs[]|[.name,.app.id]|@tsv'` shows the id. `orchestrate/verified` stays without one, since you set it with the user's login.
 
-Read the ruleset back, set the row to `on`, and tell the user which checks it requires. See it work on the next PR that is ready, has no conflict and has passed CI: until it has the status, `gh pr view <number> --json mergeStateStatus` answers `BLOCKED`.
+Read the ruleset back, set the row to `on`, and tell the user which checks it requires, and that `https://github.com/<owner>/<repo>/settings/rules/<id>` changes it. See it work on the next PR that has passed CI: before you set the status, `mergeStateStatus` is `BLOCKED`.
 
 ## Permission rule
 
-A fix round ends in a force push to the worker's own branch. Unless the user's permission rules already allow that, offer to add `Bash(git push --force-with-lease origin <prefix>*)` to the repository's `.claude/settings.local.json`, once git ignores that file. A rule there reaches the workers in their worktrees. Tell the user that its `*` also matches a push to another branch, such as `<prefix>x:release`, and that the merge gate refuses that for the default branch only. Recommend the rule only when the gate is on and no other branch needs protecting. While the gate waits, the rule waits with it: offer it when you turn the gate on. The branch of an adopted PR seldom has the prefix, and needs a rule of its own.
+Unless the user's permission rules already allow your force pushes, offer to add `Bash(git push --force-with-lease origin <prefix>*)` to the repository's `.claude/settings.local.json`, once git ignores that file. Tell the user that its `*` also matches a push to another branch, such as `<prefix>x:release`, and that the merge gate refuses that for the default branch only. Recommend it only when the gate is on and no other branch needs protecting. With a waiting gate, offer it when that goes on. An adopted PR's branch may need its own rule.
