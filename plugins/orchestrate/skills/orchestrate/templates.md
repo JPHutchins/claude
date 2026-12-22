@@ -122,7 +122,7 @@ On the epic.
 **Merged <PR>: <slice>**, as <merge commit>.
 
 Changed: <what is different now>
-Verified: <link>
+Verified: <link>. <Past the gate: the ruling's link>
 Found on the way: <what, and its link>. Or: none.
 Next: <slice>
 ```

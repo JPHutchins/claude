@@ -46,7 +46,7 @@ Decide the rest yourself: design inside the spec, names, commit layout, tests, t
 
 ## Open
 
-Read the settings at `~/.config/orchestrate/<owner>/<repo>.md`, the state file, the epic and decision log, the open PRs, and the running agents (ListAgents). With no settings file, read [`setup.md`](setup.md) and follow it first. When the file lacks a row or the project rules, settle what is missing from there. When you were started on another epic than the one in the settings, ask which it is, and update the row.
+Read the settings at `~/.config/orchestrate/<owner>/<repo>.md`, the state file, the epic and decision log, the open PRs, and the running agents (ListAgents). With no settings file, read [`setup.md`](setup.md) and follow it first. When the file lacks a row, the project rules, or a word on the gate's override, settle what is missing from there. When you were started on another epic than the one in the settings, ask which it is, and update the row.
 
 Take up each worker at its step. Make the next move when it is yours. When it is the worker's and it isn't running, resume it by its agent id, or replace it when that fails.
 
@@ -101,7 +101,7 @@ Run it for one slice at a time. Slices whose files don't overlap may run side by
       No `completed` after an hour: find out why.
 
     - Every check has passed on that commit, and every review bot is satisfied. Find out what a `skipped` or `neutral` check means before you count it. Green checks and an approving review are not a verdict.
-    - Run a check again when it failed for a reason outside the slice. When it fails on the default branch too, file that, and ask the user to waive it for this one PR, in a ruling that the record links. The merge gate still refuses the PR when it requires that check.
+    - Run a check again when it failed for a reason outside the slice. When it fails on the default branch too, file that, and ask the user to waive it for this one PR, in a ruling that the record links. The merge gate still refuses the PR when it requires that check. With the override, ask in the same question to merge past the gate: a waiver alone doesn't allow it.
     - A check that the slice broke, or a bot's finding that holds, is a `FAIL` as in step 9. Cancel what still runs of its CI. Going back for a check or refused push alone doesn't count as a send-back.
     - Post the verification record on the PR, then set the status:
 
@@ -111,7 +111,9 @@ Run it for one slice at a time. Slices whose files don't overlap may run side by
 
     - Done when both name the commit that the checker and CI saw.
 
-11. **Merge** the commit you verified. Run `gh pr merge <number> --<method in the settings> --match-head-commit <sha>`. When GitHub refuses the merge, the refusal stands: fix its cause, or bring it to the user.
+11. **Merge** the commit you verified. Ask `gh pr view <number> --json mergeStateStatus`, and run `gh pr merge <number> --<method in the settings> --match-head-commit <sha>` on `CLEAN`, or on `UNSTABLE` when the record explains each check that hasn't passed, and ask again on `UNKNOWN`: with the override, GitHub would merge an unverified PR then. Any other state, or GitHub's own no, is a refusal and stands: fix its cause, or bring it to the user.
+
+    **Merge past the gate** only when the user tells you to for this one PR: post that as a ruling, and add `--admin`. Nothing else uses `--admin` or the API's merge endpoint.
 
     Then post the merge record on the epic, see that the slice's issue is closed, or still open when something else on it is, tick the slice's checkbox where it has one, update the state file, and remove what the slice left on this machine: the worker's worktree once `git status` there is clean, its local branches, its refs under `refs/checked/<branch>/`, its draft folder, and your scratch worktree. A main checkout goes back to the updated default branch. Watch the default branch's CI on the merge, since nothing else tests the merged slices together: note the run in the state file, and see it pass before the next merge. Done when the PR is merged and its record is posted. Start the next slice.
 

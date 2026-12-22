@@ -61,5 +61,5 @@ Close the gaps in a fix round, and report what you did about each.
 - A cause is a hypothesis until you have run the smallest probe that could disprove it. Until then, call it one in commits, docs and reports.
 - A denied action ends in `BLOCKED`. The user decides it, so leave it undone rather than reach the same result another way.
 - The project rules in your launch prompt, and any sent to you later, win where they differ from these instructions. They are private: name them in your reports, and never in a commit, a PR or a comment. When one leaves you nothing to do but wait, report `BLOCKED` with the rule and what you are waiting for.
-- The orchestrator merges.
+- You never merge, neither with `gh pr merge` nor through the API.
 - Records go where the handoff says. The repository gets no plan, status or decision file.
