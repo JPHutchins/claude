@@ -17,17 +17,28 @@ PLUGINS: Final = PurePosixPath("plugins")
 KEBAB_CASE: Final = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
+class Dependency(msgspec.Struct, frozen=True):
+	name: str
+	marketplace: str | None = None
+
+
 class Entry(msgspec.Struct, frozen=True):
 	name: str
 	source: str
+	dependencies: tuple[str | Dependency, ...] = ()
 
 
 class MarketplaceManifest(msgspec.Struct, frozen=True):
+	name: str
 	plugins: tuple[Entry, ...]
+	allowed_marketplaces: tuple[str, ...] = msgspec.field(
+		name="allowCrossMarketplaceDependenciesOn", default=()
+	)
 
 
 class PluginManifest(msgspec.Struct, frozen=True):
 	name: str
+	dependencies: tuple[str | Dependency, ...] = ()
 
 
 class MissingFile(msgspec.Struct, frozen=True):
@@ -92,6 +103,14 @@ class ManifestNameMismatch(msgspec.Struct, frozen=True):
 	manifest_name: str
 
 
+class DisallowedMarketplace(msgspec.Struct, frozen=True):
+	"""A plugin doesn't load where such a dependency isn't installed, and Claude Code doesn't install it."""
+
+	plugin: str
+	dependency: str
+	marketplace: str
+
+
 class TopLevelBin(msgspec.Struct, frozen=True):
 	"""claude.ai rejects a plugin that has a top-level ``bin/`` directory."""
 
@@ -107,6 +126,7 @@ type Violation = (
 	| WrongSource
 	| NotKebabCase
 	| ManifestNameMismatch
+	| DisallowedMarketplace
 	| TopLevelBin
 )
 
@@ -162,10 +182,60 @@ def entry_violations(
 	)
 
 
+def parse_dependency(dependency: str | Dependency) -> Dependency:
+	"""A dependency that names no marketplace comes from its plugin's own.
+
+	>>> parse_dependency("grilling"), parse_dependency("grilling@^2.0")
+	(Dependency(name='grilling', marketplace=None), Dependency(name='grilling', marketplace=None))
+	>>> parse_dependency("grilling@skills") == parse_dependency("grilling@skills@^2.0")
+	True
+	>>> parse_dependency("grilling@skills") == Dependency("grilling", "skills")
+	True
+	"""
+	match dependency:
+		case str():
+			name, _, marketplace = dependency.partition("@^")[0].partition("@")
+			return Dependency(name, marketplace or None)
+		case Dependency():
+			return dependency
+		case _:
+			assert_never(dependency)
+
+
+def declared_dependencies(
+	manifest: MarketplaceManifest, plugins: tuple[Plugin, ...]
+) -> tuple[tuple[str, tuple[str | Dependency, ...]], ...]:
+	return (
+		*((entry.name, entry.dependencies) for entry in manifest.plugins),
+		*(
+			(plugin.name, plugin.manifest.dependencies)
+			for plugin in plugins
+			if isinstance(plugin.manifest, PluginManifest)
+		),
+	)
+
+
+def dependency_violations(
+	manifest: MarketplaceManifest, plugins: tuple[Plugin, ...]
+) -> tuple[Violation, ...]:
+	return tuple(
+		dict.fromkeys(
+			DisallowedMarketplace(plugin, dependency.name, dependency.marketplace)
+			for plugin, dependencies in declared_dependencies(manifest, plugins)
+			for dependency in map(parse_dependency, dependencies)
+			if dependency.marketplace is not None
+			and dependency.marketplace not in {manifest.name, *manifest.allowed_marketplaces}
+		)
+	)
+
+
 def marketplace_violations(marketplace: Marketplace) -> tuple[Violation, ...]:
 	match marketplace.manifest:
-		case MarketplaceManifest(entries):
-			return entry_violations(entries, marketplace.plugins)
+		case MarketplaceManifest() as manifest:
+			return (
+				*entry_violations(manifest.plugins, marketplace.plugins),
+				*dependency_violations(manifest, marketplace.plugins),
+			)
 		case MissingFile() | InvalidFile() as unreadable:
 			return (unreadable,)
 		case _:
@@ -199,6 +269,8 @@ def describe(violation: Violation) -> str:
 			return (
 				f'{PLUGINS / plugin / PLUGIN_JSON}: name is "{manifest_name}", expected "{plugin}"'
 			)
+		case DisallowedMarketplace(plugin, dependency, marketplace):
+			return f'{MARKETPLACE_JSON}: allowCrossMarketplaceDependenciesOn lacks "{marketplace}", which {PLUGINS / plugin} needs for "{dependency}"'
 		case TopLevelBin(plugin):
 			return f"{PLUGINS / plugin / 'bin'}: claude.ai rejects a top-level bin/, move it to scripts/"
 		case _:

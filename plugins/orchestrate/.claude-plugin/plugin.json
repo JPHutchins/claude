@@ -1,5 +1,8 @@
 {
   "name": "orchestrate",
   "description": "Take a project from decisions to merged PRs: grill the user, record the answers, launch worker subagents, check their work and merge.",
-  "dependencies": ["wind-down"]
+  "dependencies": [
+    "wind-down",
+    { "name": "mattpocock-skills", "marketplace": "claude-plugins-official" }
+  ]
 }
