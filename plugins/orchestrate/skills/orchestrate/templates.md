@@ -4,6 +4,28 @@ Write each body to a file in the scratchpad and post it from there, since a shel
 
 A reader has a minute. What they must know comes first, and the evidence goes in `<details>`.
 
+## Epic
+
+One issue for the project, opened only when it has none. Its body holds the order of work and the decision log, and merge records are its comments. The tracker shows the state of each sub-issue, so the body doesn't. On GitHub, this links one, by the issue's `id` and not its number:
+
+```
+gh api -X POST repos/<owner>/<repo>/issues/<epic>/sub_issues -F sub_issue_id="$(gh api repos/<owner>/<repo>/issues/<number> --jq .id)"
+```
+
+```
+**<What the project is working towards, and what "done" looks like>**
+
+Order of work, <who set it, and when>:
+
+1. <slice>: <issue link>
+
+Not scheduled: <links>
+
+Decision log:
+
+- <date>, <issue>: <the decision in a few words>, <record link>
+```
+
 ## Decision record
 
 On the issue the round was about.
@@ -14,7 +36,7 @@ On the issue the round was about.
 1. <decision>. <reason>
 2. …
 
-Deferred: <what>, in <issue link>. Or: none.
+Deferred: <what>, in <link>. Or: none.
 
 <details><summary>Questions and options</summary>
 
@@ -31,7 +53,7 @@ On the slice's issue. It holds links, not copies, so that the spec has one home.
 
 Spec: <links to the decision records and rulings>
 Goal: <one sentence, and what "done" looks like>
-Out of scope: <items, each with its issue>
+Out of scope: <items, each with its link>
 
 1. Measure: <the premises to test, and the baseline numbers to take>
 2. Build, in this order: <items>
@@ -52,6 +74,7 @@ Start at: Measure | Plan | Build | Review | a fix round
 Check: <command from the settings>
 First review: <command from the settings> | already done, its findings are in the PR body
 Fix-round review: <command from the settings>
+Project rules: <every one in the settings that binds workers, and every fact noted there, or none>
 Read first: <the settings' reading list>
 Private values: <any, or none>
 You may, without asking: commit to your branch, push it, force-push it with --force-with-lease, open its PR, edit that PR's body, mark it ready, and comment on it and on <the slice's issue>. Nothing else leaves this machine.
@@ -66,10 +89,12 @@ A comment on the PR.
 
 <details><summary>What was checked</summary>
 
-Checks: <the run, and that every one passed on this commit>
+Checks: <the run, that every one passed on this commit, what a skipped or neutral one means, and any that the user waived>
+Project rules: <that the ones that bear on the PR are met, or which gap is about one, without private values>
 Spec: <the checker's table>
 Numbers: <each claim, and how it was reproduced>
 Gaps: <numbered, each with file and line, and what would close it>
+Settled by a ruling: <the gap, the ruling's link and the earlier record's>. Or: none.
 </details>
 ```
 
@@ -82,6 +107,6 @@ On the epic.
 
 Changed: <what is different now>
 Verified: <link>
-Found on the way: <what, and its issue>. Or: none.
+Found on the way: <what, and its link>. Or: none.
 Next: <slice>
 ```

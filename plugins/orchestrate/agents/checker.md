@@ -16,7 +16,7 @@ Run `git fetch origin`, then read the PR as `git diff origin/<default branch>...
 1. Each item of the spec and each ruling: `DONE`, `PARTIAL`, `MISSING` or `DEVIATED`.
 2. Behaviour in the diff that no item asked for.
 3. Each item's tests: they exist, they would fail without the change, and their input is what their name claims.
-4. The project's written rules, in `CLAUDE.md`, `AGENTS.md` and `REVIEW.md`, against the diff.
+4. The project's written rules, in `CLAUDE.md`, `AGENTS.md` and `REVIEW.md`, and the project rules in your prompt, against the diff. Those last ones are private, so mark each gap that rests on one.
 5. Each claim in the commit messages, the PR body and the docs, against the code.
 
 On a second look, check only the earlier gaps and what changed between the two commits you are given: `git range-diff origin/<default branch> <old> <new>`, which leaves out what a rebase brought in. It shows no diff for a commit marked `<` or `>`, so read those with `git show`.
