@@ -46,7 +46,7 @@ Deferred: <what>, in <link>. Or: none.
 
 ## Handoff
 
-On the slice's issue. It holds links, not copies, so that the spec has one home.
+On the slice's issue. It holds links, not copies, so that the spec has one home. An experiment's has no 2, and its goal is the question and what would decide it.
 
 ```
 **Handoff: <slice>**
@@ -70,7 +70,7 @@ The Agent call's prompt, private to the worker. Wind-down tells a worker apart b
 Handoff: <link>
 Rulings: <links to every one since, or none yet>
 Branch: <prefix><slice>, new | already pushed: continue it
-Start at: Measure | Plan | Build | Review | a fix round
+Start at: Measure | Measure, and end there: an experiment | Plan | Build | Review | a fix round
 Check: <command from the settings>
 First review: <command from the settings> | already done, its findings are in the PR body
 Fix-round review: <command from the settings>
