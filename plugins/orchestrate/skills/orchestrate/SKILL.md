@@ -40,6 +40,8 @@ Decide the rest yourself: design inside the spec, names, commit layout, tests, t
 
 **Every message to the user** ends with what they must do, or `Needs you: nothing`. Pass on a promising result as soon as it arrives, and raise a settled point only when something new bears on it.
 
+**Ask in the question dialog**, AskUserQuestion, wherever this skill has you ask the user. It takes four questions a call, so a longer round takes several. Your recommendation is each question's first option, labelled "(Recommended)" and with its reason, and "recs" as a typed answer accepts it for the rest of the round. The user may see nothing but the dialog, so a question carries the facts it rests on. It holds your turn until they answer, and the workers' reports with it, so make every move that is yours first. Ask in text, and end your turn, when a question has no real options or the dialog is dismissed or unavailable. Only an answer is consent.
+
 ## Open
 
 Read the settings at `~/.config/orchestrate/<owner>/<repo>.md`, the state file, the epic and decision log, the open PRs, and the running agents (ListAgents). With no settings file, read [`setup.md`](setup.md) and follow it first. When the file lacks a row or the project rules, settle what is missing from there. When you were started on another epic than the one in the settings, ask which it is, and update the row.
@@ -65,7 +67,7 @@ Done when the user knows where things stand and what you need from them.
 Run it for one slice at a time. Slices whose files don't overlap may run side by side, unless the settings choose the main checkout: that holds one worker at a time. When one merges, another rebases only if it conflicts with that merge or relies on something the merge changed. Under a strict merge gate, every other one rebases. Each new head is verified.
 
 1. **Prepare.** Send Sonnet helpers for the facts: research, digests, prior decisions. They write no code. Done when every open question is one that only the user can answer.
-2. **Grill.** Use the `mattpocock-skills:grilling` skill when it is installed. Otherwise ask in rounds of numbered questions, each with a recommendation and worded so that "yes" accepts it. "recs" accepts the whole round. Done when nothing about the next slice is assumed.
+2. **Grill.** Ask in rounds, each holding the questions that the answers so far have opened. Use the `mattpocock-skills:grilling` skill when it is installed, to find and order the questions: the dialog replaces its numbering, its format and its yes-wording. Done when nothing about the next slice is assumed.
 3. **Record** the round. Done when the record holds each decision with its reason, and each deferral links the place it went to.
 4. **Hand off** the slice: post the handoff on its issue, then launch the worker.
    - Call the Agent tool with `orchestrate:worker` and `isolation: worktree`, or with `orchestrate:worker-in-main-checkout` when the settings choose the main checkout. Leave `model` and `effort` to the agent file.
