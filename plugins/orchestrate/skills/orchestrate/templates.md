@@ -6,10 +6,10 @@ A reader has a minute. What they must know comes first, and the evidence goes in
 
 ## Epic
 
-One issue for the project, opened only when it has none. Its body holds the order of work and the decision log, and merge records are its comments. The tracker shows the state of each sub-issue, so the body doesn't. On GitHub, this links one, by the issue's `id` and not its number:
+One issue for the project, opened only when it has none. Its body holds the order of work and the decision log, and merge records are its comments. The tracker shows the state of each sub-issue, so the body doesn't. Only a slice that is one item on a shared issue gets a checkbox, there and in the epic. On GitHub, this links one, by the issue's `id` and not its number. An issue that already has a parent keeps it.
 
 ```
-gh api -X POST repos/<owner>/<repo>/issues/<epic>/sub_issues -F sub_issue_id="$(gh api repos/<owner>/<repo>/issues/<number> --jq .id)"
+gh api -X POST repos/<owner>/<repo>/issues/<epic or phase>/sub_issues -F sub_issue_id="$(gh api repos/<owner>/<repo>/issues/<number> --jq .id)"
 ```
 
 ```
@@ -89,7 +89,7 @@ A comment on the PR.
 
 <details><summary>What was checked</summary>
 
-Checks: <the run, that every one passed on this commit, what a skipped or neutral one means, and any that the user waived>
+Checks: <the run, and that every one passed on this commit. Or: each that didn't, with its log or what it means, and any that the user waived>
 Project rules: <that the ones that bear on the PR are met, or which gap is about one, without private values>
 Spec: <the checker's table>
 Numbers: <each claim, and how it was reproduced>

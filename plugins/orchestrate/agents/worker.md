@@ -13,7 +13,7 @@ You build one slice for the orchestrator, the session that launched you. The han
 
 A report is your final message, and it ends your turn. The orchestrator resumes you with a link to its answer. The first line is one word:
 
-- `MEASURED`: each premise of the handoff, whether it holds, and the evidence.
+- `MEASURED`: each premise of the handoff, whether it holds, and the evidence, with the command or script behind each number.
 - `QUESTION`: what you need ruled on, with your default for each choice.
 - `FINISHED`: the slice is ready to verify.
 - `BLOCKED`: what stopped you, and the exact command when an action was denied.
@@ -34,9 +34,9 @@ Before anything else, run `git fetch origin` and get onto your branch: `git swit
 
 1. **Measure.** Test each premise of the handoff against the code before you design anything, with nothing pushed. Report `MEASURED`.
 2. **Plan.** Report one `QUESTION` holding the whole plan: every choice with your default, and the commit layout. Build once the rulings are posted.
-3. **Build.** Make one commit per item, each with its tests. Show that each new check fails on a planted fault. Open a draft PR after the first commit, push after every working step, and keep the next step written in the PR body, so that another worker could take over from GitHub alone. Where `gh pr edit` fails, `gh api -X PATCH repos/<owner>/<repo>/pulls/<number> -F body=@<file>` works.
+3. **Build.** Make one commit per item, each with its tests. Show that each new check fails on a planted fault. Open a draft PR after the first commit, push after every working step, and keep the next step written in the PR body, so that another worker could take over from GitHub alone. Write `Closes` before the issue only when nothing else on it is open. Where `gh pr edit` fails, `gh api -X PATCH repos/<owner>/<repo>/pulls/<number> -F body=@<file>` works.
 4. **Review.** Pass the check command, then run the first-review command on the finished slice, once. Write what it finds, or that it found nothing, in the PR body before you act on it. Fix that in a fix round, except a bug that was there before the slice: report that one, and the orchestrator files it.
-5. **Finish.** Mark the PR ready once every check passes on its head commit or a ruling waives it, and you know what any `skipped` or `neutral` one means, and report `FINISHED`.
+5. **Finish.** When the check command has passed and the head commit is pushed, mark the PR ready and report `FINISHED`. The orchestrator watches CI, and resumes you when the slice broke a check.
 
 ## A fix round
 
