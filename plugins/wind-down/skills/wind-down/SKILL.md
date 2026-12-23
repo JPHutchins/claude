@@ -1,6 +1,6 @@
 ---
 name: wind-down
-description: Make everything this session would lose on exit or reboot durable, within a time budget. Run it only when the user asks to wind down in their own message, in words or with the command, or when the agent that started you asks you to run it, quoting the start of your brief.
+description: Make everything this session would lose on exit or reboot durable, within a time budget. Run it only when the user asks to wind down in their own message, in words or with the command, when they said yes before leaving to a wind-down that is now due, or when the agent that started you asks you to run it, quoting the start of your brief.
 argument-hint: "[duration: 90s, 5m, 1h]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/wind-down/deadline.py *)
 hooks:
