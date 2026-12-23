@@ -78,7 +78,7 @@ Fix-round review: <command from the settings>
 Project rules: <every one in the settings that binds workers, and every fact noted there, or none>
 Read first: <the settings' reading list>
 Private values: <any, or none>
-You may, without asking: commit to your branch, and write in the draft folder. <For an experiment: push the branch.> Nothing else leaves this machine.
+You may, without asking: commit to your branch, and write in the draft folder. Nothing leaves this machine.
 ```
 
 ## Failed rounds
