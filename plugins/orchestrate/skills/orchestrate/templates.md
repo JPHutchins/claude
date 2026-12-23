@@ -1,6 +1,6 @@
 # Templates
 
-Write each body to a file in the scratchpad and post it from there, since a shell runs the backticks in an inline one. Where `gh issue` or `gh pr` fails with a Projects (classic) error, `gh api` still works. Any disclosure that the user's instructions ask of a post goes above the template.
+Write each body to a file in the scratchpad and post it from there. Where `gh issue` or `gh pr` fails with a Projects (classic) error, `gh api` still works. Any disclosure that the user's instructions ask of a post goes above the template.
 
 A reader has a minute. What they must know comes first, and the evidence goes in `<details>`.
 
@@ -46,7 +46,7 @@ Deferred: <what>, in <link>. Or: none.
 
 ## Handoff
 
-On the slice's issue. It holds links, not copies, so that the spec has one home. An experiment's has no 2, and its goal is the question and what would decide it.
+On the slice's issue. It holds links, not copies. An experiment's has no 2, and its goal is the question and what would decide it.
 
 ```
 **Handoff: <slice>**
@@ -83,7 +83,7 @@ You may, without asking: commit to your branch, and write in the draft folder. N
 
 ## Failed rounds
 
-One comment for each slice, edited after each round. It quotes the code, without private values, since an unpushed commit has no link.
+One comment for each slice, edited after each round. It quotes the code, without private values.
 
 ```
 **FAIL, round <n>: <slice>**, at <commit>. <The gaps in one line>
