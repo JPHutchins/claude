@@ -1,10 +1,10 @@
 # First run in a repository
 
-Read what the repository already answers, and work out which worker checkout to recommend. Then ask the user for the rest together: the settings with no default, the worker checkout when you recommend against the default, the project rules, the permission rules, and what to do with work already under way. Done when the settings file has every row and the project rules, and each permission rule you offer is in place, declined, or waiting.
+Read what the repository already answers. Then ask the user for the rest together: the settings with no default, the worker checkout when you recommend against the default, the project rules, the permission rules, and what to do with work already under way. Done when each permission rule you offer is in place, declined, or waiting.
 
 ## Settings
 
-Write `~/.config/orchestrate/<owner>/<repo>.md`, one row for each setting. It is private: it is never committed, and never quoted in a record.
+Write `~/.config/orchestrate/<owner>/<repo>.md`, one row for each setting. It is private.
 
 | Setting                                                          | Default                                                    |
 | ---------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -28,7 +28,7 @@ The merge gate's row is `on`, `declined`, `unavailable`, or `approved, waiting f
 
 ## Project rules
 
-The table can't foresee how every project is run. Below it, the file has a `Project rules` section for the rest: one bullet for each standing rule, with whom it binds (you, the workers, the checker) and where it is from. A rule that already has a home, such as the decision log, is a link and a few words. Show the user the ones you find in the repository, ask what else is particular to this project, and write down what they confirm. Examples of what belongs there:
+Below the table, the file has a `Project rules` section: one bullet for each standing rule, with whom it binds (you, the workers, the checker) and where it is from. A rule that already has a home, such as the decision log, is a link and a few words. Show the user the ones you find in the repository, ask what else is particular to this project, and write down what they confirm. Examples of what belongs there:
 
 - a review bot: who answers it, when it is satisfied, and what becomes of a finding after that
 - hours in which nothing may be pushed or merged
@@ -37,36 +37,35 @@ The table can't foresee how every project is run. Below it, the file has a `Proj
 - a faster task between steps, or a long one in a background shell
 - a branch pushed without a PR before it has passed, as a backup or for such a check
 - small leftovers that go on one shared issue
+- a tracker other than GitHub: how it holds the epic, sub-issues and collapsed details
 
 ## Checks
 
 Checks run through camas's MCP server. When all its parts are there, ask nothing about it:
 
 - **camas**, from 0.1.34, with its `mcp` extra, in the lock file or `tasks.py`'s header. `camas --version` may answer for the whole machine.
-- **The server**: `camas_check` gives its version. Without that tool, see `.mcp.json`. When it names the server, the user looks at `/mcp`: "Pending approval" takes a new session, and "Rejected" takes `claude mcp reset-project-choices` in the main checkout first, which asks again about every server. Otherwise find out why it doesn't start.
+- **The server**: `camas_check` gives its version. Without that tool, see `.mcp.json`. When it names the server, the user looks at `/mcp`: "Pending approval" takes a new session, and "Rejected" takes `claude mcp reset-project-choices` in the main checkout first, which asks again about every server.
 - **The hooks**: `camas_hook` in `.claude/settings.json`.
 - **Timings**: a `.camas` folder in the main checkout. Without it, each stop's check runs every task, however slow. `camas mcp init --claude` there adds it.
 
-Recommend any other missing part as the first chore: add `camas[mcp]>=0.1.34` to the project, run its `camas mcp init --claude`, and commit the result. A project without `tasks.py`, or none that CI uses, needs that first: a slice. An unnamed CI task is such a part: give it a variable that doesn't start with `_`. Until the chore is done, or when the user declines, a project rule holds the whole check's command.
+Recommend any other missing part as the first chore: add `camas[mcp]>=0.1.34` to the project, run its `camas mcp init --claude`, and commit the result. A project without `tasks.py`, or none that CI uses, needs that first: a slice. An unnamed CI task is such a part: give it a variable that doesn't start with `_`. Until the chore is done, or when the user declines, a fact under the project rules, marked as yours, holds the whole check's command.
 
 Finish the chore in this order:
 
 1. Once merged, update the main checkout, and ask the user when their work is in the way.
-2. The user runs `/wind-down`, then `claude --continue`, picks "Use this MCP server", which isn't preselected, and starts this skill again.
-3. Follow "Checks" again, set the camas row to `in place`, write the check command, and remove that project rule yourself.
+2. The user runs `/wind-down`, then `claude --continue`, picks "Use this MCP server" if asked, which isn't preselected, and starts this skill again.
+3. Follow "Checks" again, set the camas row to `in place`, write the check command, and remove that fact.
 
-The check command is `github_task` in `tasks.py`. Ask when there is none. An agent's run can differ from CI's, so compare the task's `camas_run` with `dry_run` to `GITHUB_ACTIONS=true CAMAS_NO_MCP_HINT=1 <camas> --dry-run`, where `<camas>` is the server's command without `mcp`. When both list the same commands, report options aside, write `camas_run <task>`. When they differ, write one of these, and why in a project rule:
+The check command is `github_task` in `tasks.py`. Ask when there is none. An agent's run can differ from CI's, so compare the task's `camas_run` with `dry_run` to `GITHUB_ACTIONS=true CAMAS_NO_MCP_HINT=1 <camas> --dry-run`, where `<camas>` is the server's command without `mcp`. When both list the same commands, report options aside, write `camas_run <task>`. When they differ, write one of these, and why in a fact of yours:
 
 - the second command without `--dry-run`, when nothing posts or publishes. Look for that: the variable also turns on `default_github_effects` and reaches every tool the tasks run
 - otherwise CI's tasks, each by name with `camas_run`, nested ones included
 
 When the settings already hold another check command, ask before you replace it.
 
-Compare that task with the rest of CI: the workflows' jobs, the checks on the default branch's head, and those the merge gate requires. Whatever it doesn't cover gets a project rule: how to run it before the push, or that only CI can.
+Compare that task with the rest of CI: the workflows' jobs, the checks on the default branch's head, and those the merge gate requires. Whatever it doesn't cover gets such a fact: how to run it before the push, or that only CI can.
 
 ## Work already under way
-
-The project may have been orchestrated before, without this skill.
 
 - **Older instructions**, in `CLAUDE.md` and Claude's memory, load in every session next to this skill. Show the user where they disagree with it. The settings and project rules among them go into the settings file. Offer to retire what the skill replaces, and ask before you change any of the old text, since others may read a committed file.
 - **Open PRs**: ask which of them are slices, and adopt those as "Open" says.
@@ -110,9 +109,9 @@ passed:
       run: exit 1
 ```
 
-Without `always()`, a failure in another job skips this one, and GitHub counts a skipped check as passed. List every job, the ones that some PRs skip included, since one left out can fail unseen. A job that is skipped by mistake passes too, so add `|| contains(needs.*.result, 'skipped')` where no listed job is ever skipped on purpose. `needs` reaches no other workflow file: each file that runs on every PR gets such a job, under a name of its own, and the ruleset requires all of those.
+List every job, the ones that some PRs skip included, since one left out can fail unseen. GitHub counts a skipped job as passed, so add `|| contains(needs.*.result, 'skipped')` where no listed job is ever skipped on purpose. `needs` reaches no other workflow file: each file that runs on every PR gets such a job, under a name of its own, and the ruleset requires all of those.
 
-Until the project has that job, a missing name would block every PR. So record the gate as waiting for it, and make the job a chore, after the one for camas. Plant a fault in another job on a throwaway PR, pushed unchecked, and see `passed` fail, close that PR, then merge the chore. An open PR whose last CI run is older than the job doesn't report it, not even after a re-run. Merge the verified ones, and rebase the others or close and reopen them. Then turn the gate on.
+Until the project has that job, a missing name would block every PR. So record the gate as waiting for it, and make the job a chore, after the one for camas. Plant a fault in another job on a throwaway PR, pushed unchecked, and see `passed` fail, close that PR, then merge the chore. An open PR whose last CI run is older than the job doesn't report it, not even after a re-run. Merge the verified ones, and rebase the others onto the default branch or close and reopen them. Then turn the gate on.
 
 The commands are for merge commits with the override. Without it, `bypass_actors` stays empty. Another merge method in the settings changes the three flags and `allowed_merge_methods` to match, and `strict` sets the policy to `true`.
 
@@ -162,7 +161,7 @@ gh api -X POST repos/<owner>/<repo>/rulesets --input <file>
 }
 ```
 
-15368 is GitHub Actions. Without an id, anyone who can write to the repository can set a passing status under the check's name. For a check from another app, `gh api repos/<owner>/<repo>/commits/<sha>/check-runs --jq '.check_runs[]|[.name,.app.id]|@tsv'` shows the id. `orchestrate/verified` stays without one, since you set it with the user's login.
+15368 is GitHub Actions. For a check from another app, `gh api repos/<owner>/<repo>/commits/<sha>/check-runs --jq '.check_runs[]|[.name,.app.id]|@tsv'` shows the id. `orchestrate/verified` stays without one, since you set it with the user's login.
 
 Read the ruleset back, set the row to `on`, and tell the user which checks it requires, and that `https://github.com/<owner>/<repo>/settings/rules/<id>` changes it. See it work on the next PR that has passed CI: before you set the status, `mergeStateStatus` is `BLOCKED`.
 
