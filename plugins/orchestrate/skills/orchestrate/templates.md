@@ -72,7 +72,7 @@ Rulings: <links to every one since, or none yet>
 Branch: <prefix><slice>, new | exists: continue it
 Draft folder: ~/.local/state/orchestrate/<owner>/<repo>/<slice>/
 Start at: Measure | Measure, and end there: an experiment | Plan | Build | Review | a fix round
-Check: <command from the settings>
+Check: <command from the settings><, with your checkout as `root`>
 First review: <command from the settings> | already done, its findings are in notes.md
 Fix-round review: <command from the settings>
 Project rules: <every one in the settings that binds workers, and every fact noted there, or none>

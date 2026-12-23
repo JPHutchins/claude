@@ -6,6 +6,7 @@
   "metadata": {
     "description": "JP Hutchins' Claude Code plugins."
   },
+  "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official"],
   "plugins": [
     {
       "name": "wind-down",

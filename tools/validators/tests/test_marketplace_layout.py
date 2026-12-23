@@ -4,6 +4,8 @@ import msgspec
 import pytest
 
 from validators.marketplace_layout import (
+	Dependency,
+	DisallowedMarketplace,
 	DuplicateEntry,
 	Entry,
 	InvalidFile,
@@ -34,7 +36,16 @@ KICAD_PLUGIN: Final = Plugin(
 	manifest=PluginManifest("kicad"),
 	has_bin=False,
 )
-VALID: Final = Marketplace(manifest=MarketplaceManifest((KICAD_ENTRY,)), plugins=(KICAD_PLUGIN,))
+VALID: Final = Marketplace(
+	manifest=MarketplaceManifest("jphutchins", (KICAD_ENTRY,)), plugins=(KICAD_PLUGIN,)
+)
+DEPENDENT: Final = VALID._replace(
+	plugins=(
+		KICAD_PLUGIN._replace(
+			manifest=PluginManifest("kicad", (Dependency("grilling", "skills"), "tdd@skills@^2.0"))
+		),
+	)
+)
 KICAD_PLUGIN_JSON: Final = "plugins/kicad/.claude-plugin/plugin.json"
 
 
@@ -43,7 +54,7 @@ KICAD_PLUGIN_JSON: Final = "plugins/kicad/.claude-plugin/plugin.json"
 	[
 		pytest.param(VALID, (), id="every plugin listed by relative path"),
 		pytest.param(
-			VALID._replace(manifest=MarketplaceManifest(())),
+			VALID._replace(manifest=MarketplaceManifest("jphutchins", ())),
 			(MissingEntry("kicad"),),
 			id="a marketplace installs only listed plugins",
 		),
@@ -53,23 +64,25 @@ KICAD_PLUGIN_JSON: Final = "plugins/kicad/.claude-plugin/plugin.json"
 			id="an entry without a directory fails to install",
 		),
 		pytest.param(
-			VALID._replace(manifest=MarketplaceManifest((KICAD_ENTRY, KICAD_ENTRY))),
+			VALID._replace(manifest=MarketplaceManifest("jphutchins", (KICAD_ENTRY, KICAD_ENTRY))),
 			(DuplicateEntry("kicad"),),
 			id="install ids are unique per marketplace",
 		),
 		pytest.param(
-			VALID._replace(manifest=MarketplaceManifest((Entry("kicad", "kicad"),))),
+			VALID._replace(manifest=MarketplaceManifest("jphutchins", (Entry("kicad", "kicad"),))),
 			(WrongSource("kicad", "kicad"),),
 			id="a bare pluginRoot name is not a plugins/ path",
 		),
 		pytest.param(
-			VALID._replace(manifest=MarketplaceManifest((Entry("kicad", "./tools/kicad"),))),
+			VALID._replace(
+				manifest=MarketplaceManifest("jphutchins", (Entry("kicad", "./tools/kicad"),))
+			),
 			(WrongSource("kicad", "./tools/kicad"),),
 			id="plugins live under plugins/",
 		),
 		pytest.param(
 			Marketplace(
-				manifest=MarketplaceManifest((Entry("KiCad", "./plugins/KiCad"),)),
+				manifest=MarketplaceManifest("jphutchins", (Entry("KiCad", "./plugins/KiCad"),)),
 				plugins=(KICAD_PLUGIN._replace(name="KiCad", manifest=PluginManifest("KiCad")),),
 			),
 			(NotKebabCase("KiCad"),),
@@ -88,6 +101,51 @@ KICAD_PLUGIN_JSON: Final = "plugins/kicad/.claude-plugin/plugin.json"
 			),
 			(),
 			id="the marketplace entry stands in for a missing plugin.json",
+		),
+		pytest.param(
+			DEPENDENT,
+			(
+				DisallowedMarketplace("kicad", "grilling", "skills"),
+				DisallowedMarketplace("kicad", "tdd", "skills"),
+			),
+			id="a dependency on another marketplace needs that marketplace allowed",
+		),
+		pytest.param(
+			VALID._replace(
+				manifest=MarketplaceManifest(
+					"jphutchins", (Entry("kicad", "./plugins/kicad", ("grilling@skills",)),)
+				),
+				plugins=(KICAD_PLUGIN._replace(manifest=MissingFile(KICAD_PLUGIN_JSON)),),
+			),
+			(DisallowedMarketplace("kicad", "grilling", "skills"),),
+			id="the marketplace entry may declare the dependency",
+		),
+		pytest.param(
+			DEPENDENT._replace(
+				manifest=MarketplaceManifest("jphutchins", (KICAD_ENTRY,), ("skills",))
+			),
+			(),
+			id="an allowed marketplace may be depended on",
+		),
+		pytest.param(
+			VALID._replace(
+				plugins=(
+					KICAD_PLUGIN._replace(
+						manifest=PluginManifest(
+							"kicad",
+							(
+								"wind-down",
+								"wind-down@^1.0",
+								"wind-down@jphutchins",
+								Dependency("wind-down"),
+								Dependency("wind-down", "jphutchins"),
+							),
+						)
+					),
+				)
+			),
+			(),
+			id="a dependency within the marketplace needs no permission",
 		),
 		pytest.param(
 			VALID._replace(plugins=(KICAD_PLUGIN._replace(has_bin=True),)),
@@ -162,6 +220,10 @@ def test_violations_with_equal_fields_differ_by_type(left: Violation, right: Vio
 			'plugins/kicad/.claude-plugin/plugin.json: name is "kicad-tools", expected "kicad"',
 		),
 		(
+			DisallowedMarketplace("kicad", "grilling", "skills"),
+			'.claude-plugin/marketplace.json: allowCrossMarketplaceDependenciesOn lacks "skills", which plugins/kicad needs for "grilling"',
+		),
+		(
 			TopLevelBin("kicad"),
 			"plugins/kicad/bin: claude.ai rejects a top-level bin/, move it to scripts/",
 		),
@@ -195,13 +257,43 @@ def test_read_marketplace(tmp_path: Path) -> None:
 	(tmp_path / "plugins/orphan/bin").mkdir(parents=True)
 	(tmp_path / "plugins/.idea").mkdir()
 	assert read_marketplace(tmp_path) == Marketplace(
-		manifest=MarketplaceManifest((KICAD_ENTRY,)),
+		manifest=MarketplaceManifest("jphutchins", (KICAD_ENTRY,)),
 		plugins=(
 			KICAD_PLUGIN,
 			Plugin(
 				name="orphan",
 				manifest=MissingFile("plugins/orphan/.claude-plugin/plugin.json"),
 				has_bin=True,
+			),
+		),
+	)
+
+
+def test_read_marketplace_reads_dependencies(tmp_path: Path) -> None:
+	write(
+		tmp_path / ".claude-plugin/marketplace.json",
+		msgspec.json.encode(
+			{
+				"name": "jphutchins",
+				"plugins": [KICAD_ENTRY],
+				"allowCrossMarketplaceDependenciesOn": ["skills"],
+			}
+		),
+	)
+	write(
+		tmp_path / KICAD_PLUGIN_JSON,
+		msgspec.json.encode(
+			{
+				"name": "kicad",
+				"dependencies": ["wind-down", {"name": "grilling", "marketplace": "skills"}],
+			}
+		),
+	)
+	assert read_marketplace(tmp_path) == Marketplace(
+		manifest=MarketplaceManifest("jphutchins", (KICAD_ENTRY,), ("skills",)),
+		plugins=(
+			KICAD_PLUGIN._replace(
+				manifest=PluginManifest("kicad", ("wind-down", Dependency("grilling", "skills")))
 			),
 		),
 	)
